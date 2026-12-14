@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Неделя — дневник без оценок</title>
+<meta name="description" content="Доска всей учебной недели: расписание уроков, домашние задания и отметки «сделано». Без оценок, работает офлайн.">
+<meta name="theme-color" content="#fcfcf9">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="stylesheet" href="./assets/styles.css">
+</head>
+<body>
+<div class="auth" id="auth" hidden>
+  <div class="auth-card">
+    <h1 data-test="auth-title">Дневник</h1>
+    <p class="auth-sub">расписание и домашка · без оценок</p>
+    <div class="auth-tabs" role="tablist" aria-label="Вход или новый аккаунт">
+      <button class="auth-tab" type="button" role="tab" data-auth-tab="login" aria-selected="false">Вход</button>
+      <button class="auth-tab" type="button" role="tab" data-auth-tab="register" aria-selected="true">Новый аккаунт</button>
+    </div>
+    <form id="auth-form" novalidate>
+      <label for="auth-number">Номер</label>
+      <input id="auth-number" data-test="auth-number" inputmode="numeric" autocomplete="username" maxlength="20" placeholder="например, 12345">
+      <label for="auth-password">Пароль</label>
+      <input id="auth-password" data-test="auth-password" type="password" autocomplete="current-password" maxlength="60" placeholder="минимум 4 символа">
+      <label for="auth-password2" id="auth-password2-label">Повторите пароль</label>
+      <input id="auth-password2" data-test="auth-password2" type="password" autocomplete="new-password" maxlength="60">
+      <p class="auth-msg" id="auth-msg" role="alert" aria-live="polite"></p>
+      <button class="btn primary" type="submit" id="auth-submit" data-test="auth-submit">Создать аккаунт</button>
+    </form>
+    <div class="auth-saved" id="auth-saved" hidden>
+      <p class="auth-saved-title">Сохранённые аккаунты</p>
+      <div class="auth-saved-list" id="auth-saved-list"></div>
+    </div>
+    <label class="linkish neutral auth-backup-label">Загрузить копию аккаунтов
+      <input type="file" id="auth-import-file" data-test="auth-import-file" accept=".json,application/json" aria-label="Копия аккаунтов">
+    </label>
+    <p class="auth-guest-row"><button class="linkish neutral" type="button" data-act="guest-enter" data-test="guest-enter">Смотреть расписание без входа</button></p>
+    <p class="auth-note">Аккаунты хранятся только в этом браузере: это отдельные профили дневника, а не серверная защита. Номер и пароль не покидают устройство.</p>
+  </div>
+</div>
+
+<div class="wrap" id="app" hidden>
+  <header class="top">
+    <div class="brand">
+      <div>
+        <h1>Неделя</h1>
+        <p>расписание и домашка — без оценок</p>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn ghost" type="button" data-act="today">Сегодня</button>
+      <button class="btn ghost" type="button" data-act="open-import" data-test="open-import" title="Импорт из Дневник.ру">Импорт</button>
+      <button class="btn primary" type="button" data-act="open-schedule">Расписание</button>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="weeknav">
+      <button class="btn ghost icon" type="button" data-act="week-prev" aria-label="Предыдущая неделя">←</button>
+      <button class="btn ghost icon" type="button" data-act="week-next" aria-label="Следующая неделя">→</button>
+      <p class="range" id="range"></p>
+    </div>
+    <div class="progress" data-test="progress" id="progress"></div>
+    <button class="filter" type="button" id="filter" aria-pressed="false" data-act="filter">
+      <span class="tick" aria-hidden="true">✓</span>
+      <span>Только несделанные</span>
+    </button>
+  </div>
+
+  <main class="board" id="board" data-test="board"></main>
+
+  <footer class="foot" id="foot"></footer>
+</div>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" data-test="schedule-sheet">
+    <div class="sheet-head">
+      <div>
+        <h2 id="sheet-title">Расписание</h2>
+        <p id="sched-sub">Основное — повторяется каждую неделю</p>
+      </div>
+      <button class="sheet-close" type="button" data-act="close-schedule" aria-label="Закрыть расписание">×</button>
+    </div>
+    <div class="sched-modes" role="tablist" aria-label="Что редактируем">
+      <button class="sched-mode" type="button" role="tab" data-act="sched-mode" data-mode="base" aria-selected="true">Основное</button>
+      <button class="sched-mode" type="button" role="tab" data-act="sched-mode" data-mode="week" aria-selected="false">Эта неделя</button>
+    </div>
+    <div class="sched-tabs" id="sched-tabs" role="tablist" aria-label="День для настройки"></div>
+    <ul class="slist" id="slist"></ul>
+    <div class="sched-empty" id="sched-empty" hidden>В этот день пока нет уроков.</div>
+    <form class="add-form" id="add-form" novalidate>
+      <label class="sr-only" for="subject-input">Название предмета</label>
+      <input id="subject-input" data-test="subject-input" list="subject-options" autocomplete="off" maxlength="60" placeholder="Например, Математика">
+      <datalist id="subject-options"></datalist>
+      <button class="btn primary" type="submit" data-test="add-subject">Добавить урок</button>
+    </form>
+    <p class="sched-msg" id="sched-msg" role="status" aria-live="polite"></p>
+    <div class="sheet-foot">
+      <button class="linkish" type="button" data-act="clear-day">Очистить день</button>
+      <button class="linkish neutral" type="button" id="reset-override" data-act="reset-override" hidden>Вернуть как в основном</button>
+      <button class="btn primary" type="button" data-act="close-schedule">Готово</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="import-overlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="import-title" data-test="import-sheet">
+    <div class="sheet-head">
+      <div>
+        <h2 id="import-title">Импорт из Дневник.ру</h2>
+        <p>Только расписание и домашние задания</p>
+      </div>
+      <button class="sheet-close" type="button" data-act="close-import" aria-label="Закрыть импорт">×</button>
+    </div>
+    <div class="import-body">
+      <p class="import-hint">Откройте Дневник.ру → «Домашние задания» или «Расписание», сохраните страницу (Ctrl+S) и выберите файл. Возьмём предметы, порядок уроков и задания; оценки и средний балл не читаются.</p>
+      <div class="import-actions">
+        <label class="btn ghost file-label">
+          Выбрать файл
+          <input type="file" id="import-file" data-test="import-file" accept=".html,.htm,.json,text/html,application/json">
+        </label>
+        <span class="file-name" id="import-file-name">файл не выбран</span>
+      </div>
+      <details class="paste-box">
+        <summary>Или вставить текст / JSON</summary>
+        <label class="sr-only" for="import-text">Данные для импорта</label>
+        <textarea id="import-text" data-test="import-text" rows="5" placeholder="Вставьте JSON из закладки или скопированный текст дневника"></textarea>
+        <button class="btn ghost small" type="button" data-act="parse-text">Разобрать текст</button>
+      </details>
+      <div class="import-preview" id="import-preview" data-test="import-preview"></div>
+      <div class="sheet-foot">
+        <button class="linkish" type="button" data-act="clear-import">Сбросить</button>
+        <button class="btn primary" type="button" data-act="apply-import" data-test="apply-import" disabled>Импортировать</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="cabinet-overlay" hidden>
+  <div class="sheet cabinet" role="dialog" aria-modal="true" aria-labelledby="cab-title" data-test="cabinet-sheet">
+    <div class="sheet-head">
+      <div>
+        <h2 id="cab-title">Личный кабинет</h2>
+        <p id="cab-sub">Аккаунт № —</p>
+      </div>
+      <button class="sheet-close" type="button" data-act="close-cabinet" aria-label="Закрыть кабинет">×</button>
+    </div>
+    <div class="cab-body">
+      <section class="cab-sec">
+        <h3>Профиль</h3>
+        <div class="cab-grid">
+          <label>Имя<input id="cab-name" data-test="cab-name" maxlength="40" placeholder="как обращаться"></label>
+          <label>Класс<input id="cab-class" data-test="cab-class" maxlength="20" placeholder="например, 7Б"></label>
+          <label class="wide">Школа<input id="cab-school" data-test="cab-school" maxlength="80" placeholder="например, школа № 12"></label>
+        </div>
+        <button class="btn small" type="button" data-act="save-profile" data-test="save-profile">Сохранить профиль</button>
+        <p class="cab-msg" id="cab-profile-msg" role="status" aria-live="polite"></p>
+      </section>
+      <section class="cab-sec">
+        <h3>Основное расписание</h3>
+        <p class="cab-text">Шаблон недели: уроки по дням и их порядок. От него строятся все недели, а отдельные дни можно менять на «эту неделю».</p>
+        <button class="btn small" type="button" data-act="cab-schedule" data-test="cab-schedule">Открыть расписание</button>
+      </section>
+      <section class="cab-sec">
+        <h3>Звонки</h3>
+        <p class="cab-text">Время уроков по порядку — подпишется на карточках.</p>
+        <div id="cab-times" class="cab-times"></div>
+        <div class="cab-row">
+          <button class="linkish neutral" type="button" data-act="add-time">+ добавить время</button>
+          <button class="btn small" type="button" data-act="save-times" data-test="save-times">Сохранить звонки</button>
+        </div>
+        <p class="cab-msg" id="cab-times-msg" role="status" aria-live="polite"></p>
+      </section>
+      <section class="cab-sec">
+        <h3>Пароль</h3>
+        <div class="cab-grid">
+          <label>Текущий<input id="cab-pass-old" type="password" autocomplete="current-password" maxlength="60"></label>
+          <label>Новый<input id="cab-pass-new" type="password" autocomplete="new-password" maxlength="60"></label>
+          <label class="wide">Повторите новый<input id="cab-pass-new2" type="password" autocomplete="new-password" maxlength="60"></label>
+        </div>
+        <button class="btn small" type="button" data-act="change-password" data-test="change-password">Сменить пароль</button>
+        <p class="cab-msg" id="cab-pass-msg" role="status" aria-live="polite"></p>
+      </section>
+      <section class="cab-sec">
+        <h3>Публикация для класса</h3>
+        <p class="cab-text">Скачайте файл и положите его в корень сайта рядом с index.html. Ученики откроют сайт, нажмут «Смотреть расписание без входа» и увидят расписание и задания. Пароли и ваши отметки «готово» не публикуются.</p>
+        <div class="cab-row">
+          <button class="btn small" type="button" data-act="publish" data-test="publish">Скачать diary-data.js</button>
+        </div>
+        <p class="cab-msg" id="cab-publish-msg" role="status" aria-live="polite"></p>
+      </section>
+      <section class="cab-sec">
+        <h3>Аккаунты на устройстве</h3>
+        <p class="cab-text">Хранятся в этом браузере. Полная копия переносит все аккаунты и дневники на другое устройство.</p>
+        <ul class="cab-accounts" id="cab-accounts"></ul>
+        <div class="cab-row">
+          <button class="btn small" type="button" data-act="export-all" data-test="export-all">Скачать все аккаунты</button>
+          <label class="btn small file-label">Загрузить все<input type="file" id="import-all-file" data-test="import-all-file" accept=".json,application/json" aria-label="Копия всех аккаунтов"></label>
+        </div>
+        <p class="cab-msg" id="cab-accounts-msg" role="status" aria-live="polite"></p>
+        <div class="cab-delete">
+          <label for="cab-delete-pass">Пароль этого аккаунта — для удаления</label>
+          <div class="cab-row">
+            <input id="cab-delete-pass" type="password" maxlength="60" autocomplete="current-password">
+            <button class="linkish" type="button" data-act="delete-account" data-test="delete-account">Удалить аккаунт</button>
+          </div>
+        </div>
+      </section>
+      <section class="cab-sec">
+        <h3>Данные</h3>
+        <p class="cab-text">Копия дневника — файл JSON. Данные живут в этом браузере, поэтому копия защищает от потери.</p>
+        <div class="cab-row">
+          <button class="btn small" type="button" data-act="export-data" data-test="export-data">Скачать копию</button>
+          <label class="btn small file-label">Загрузить копию<input type="file" id="import-data-file" data-test="import-data-file" accept=".json,application/json" aria-label="Копия дневника"></label>
+        </div>
+        <p class="cab-msg" id="cab-data-msg" role="status" aria-live="polite"></p>
+      </section>
+    </div>
+    <div class="sheet-foot">
+      <button class="linkish" type="button" data-act="logout">Выйти</button>
+      <button class="btn primary" type="button" data-act="close-cabinet">Готово</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="guest-file" data-test="guest-file" accept=".json,.js,application/json" aria-label="Файл расписания класса" hidden>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="./diary-data.js"></script>
+<script src="./assets/app.js"></script>
+</body>
+</html>

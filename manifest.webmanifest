@@ -1,0 +1,16 @@
+{
+  "name": "Неделя — дневник без оценок",
+  "short_name": "Неделя",
+  "description": "Доска учебной недели: расписание уроков, домашние задания и отметки «сделано». Без оценок.",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#eef1f6",
+  "theme_color": "#2b4bd0",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

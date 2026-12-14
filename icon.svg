@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Дневник «Неделя»">
+  <rect width="512" height="512" rx="112" fill="#2b4bd0"/>
+  <g fill="none" stroke="#ffffff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="112" y="128" width="288" height="264" rx="34"/>
+    <path d="M112 208h288M184 104v56M328 104v56"/>
+    <path d="M184 272l22 22 42-46"/>
+    <path d="M272 276h80M272 332h80"/>
+  </g>
+</svg>
